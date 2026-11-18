@@ -13,7 +13,8 @@ The shared factory and the upstream ADSim support keep detector construction
 consistent with the other campaign examples. The factory is not otherwise
 part of this example's subject.
 
-A small local `ExampleDatePathProvider` preserves the source example's
+The factory receives the IOC directory, client URI, filename provider, and
+directory creation depth directly. It preserves the source example's
 `example/YYYY/MM/DD` layout without adding a device-name directory.
 
 The default IOC prefix is `ad:`. The example follows the original directory

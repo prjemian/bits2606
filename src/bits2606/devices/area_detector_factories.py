@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from functools import reduce
 from importlib import import_module
+from pathlib import PurePath
 from typing import Annotated as A
 from typing import TypedDict
 
@@ -387,6 +388,11 @@ def ad_creator_async(
     prefix: str = "",
     name: str = "",  # MUST not be empty string
     driver_suffix: str = "cam1:",
+    directory_path: PurePath | None = None,
+    directory_uri: str | None = None,
+    filename_provider: core.FilenameProvider | None = None,
+    create_dir_depth: int = 0,
+    file_template: str = "%s%s.h5",
     driver: adcore.ADBaseIO | str | None = None,
     acquire_logic: core.DetectorAcquireLogic | None = None,
     config_sigs: Sequence[core.SignalR] | None = None,
@@ -406,6 +412,18 @@ def ad_creator_async(
     driver_suffix:
         Driver suffix used by the default ADSimDetector path or a string
         driver class.
+    directory_path:
+        IOC-visible directory for HDF5 output. When supplied, the factory
+        creates the default HDF5 path provider internally.
+    directory_uri:
+        Client-visible URI root corresponding to ``directory_path``.
+    filename_provider:
+        Upstream filename provider used by the default HDF5 path provider.
+        If omitted, a static ``image`` filename is used.
+    create_dir_depth:
+        AreaDetector directory creation depth for the default HDF5 writer.
+    file_template:
+        AreaDetector HDF5 ``FileTemplate`` value for the default writer.
     driver:
         An instantiated driver, a dotted/colon import path, or ``None``.
         ``None`` selects the ADSimDetector convenience defaults.
@@ -461,6 +479,32 @@ def ad_creator_async(
 
     if writer_specs is None:
         writer_specs = {}
+    elif directory_path is not None:
+        raise ValueError(
+            "Provide either direct path parameters or `writer_specs`, not both."
+        )
+    if directory_path is not None:
+        if directory_uri is None:
+            raise ValueError(
+                "`directory_uri` is required when `directory_path` is supplied."
+            )
+        from ophyd_async.core import StaticFilenameProvider
+        from ophyd_async.core import StaticPathProvider
+
+        filename_provider = filename_provider or StaticFilenameProvider("image")
+        writer_specs = {
+            "hdf": {
+                "args": [
+                    StaticPathProvider(
+                        filename_provider,
+                        directory_path,
+                        directory_uri,
+                        create_dir_depth,
+                    )
+                ],
+                "kwargs": {"file_template": file_template},
+            }
+        }
     writers = writers_factory(**writer_specs)
 
     if config_sigs is None:

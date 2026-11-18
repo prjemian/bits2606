@@ -58,6 +58,31 @@ narratives should focus on detector configuration and observed behavior, not
 on the factory internals. Production device code should remain outside this
 campaign directory unless a separate change explicitly promotes support.
 
+## Evaluation Summary
+
+This table records the initial assessment of how closely each apstools example
+can be reproduced with the upstream `ophyd-async` offerings and the shared
+factory.
+
+| Example | Feasibility | Notes |
+| --- | --- | --- |
+| `de_0_adsim_hdf5_basic` | Yes | Use `ad_creator_async()` with the ADSim driver, `image1:` plugin, HDF5 writer, and separate IOC/client path roots. Implemented and verified. |
+| `de_1_adsim_hdf5_custom_names` | Yes, with adaptation | Use custom filename/path providers and a configurable HDF5 file template. Exact legacy EPICS filename-template behavior may require the local configurable writer. |
+| `de_2_adsim_hdf5_single_mode` | Partial | Upstream supports single-trigger acquisition, but the legacy single-file-per-frame HDF5 workflow is not provided by the current stream-oriented writer. |
+| `de_ad_pe` | No direct upstream support found | Requires Perkin-Elmer-specific driver/controller support, or a documented substitute if no Perkin-Elmer IOC is available. |
+| `de_ad_pilatus` | Yes | Upstream provides `PilatusDetector`, `PilatusDriverIO`, and `PilatusController`, including Pilatus-specific trigger and armed-state handling. Adapt path and writer setup to the campaign conventions. |
+
+The campaign should use these upstream components where appropriate:
+
+- `ophyd_async.epics.adsimdetector.SimDetector`
+- `ophyd_async.epics.adpilatus.PilatusDetector`
+- `ophyd_async.epics.adcore.AreaDetector`
+- `ophyd_async.epics.adcore.SingleTriggerDetector`
+- `ophyd_async.epics.adcore.ADHDFWriter`
+- `ophyd_async.epics.adcore.ADJPEGWriter`
+- `ophyd_async.epics.adcore.ADTIFFWriter`
+- Area Detector path and filename providers from `ophyd_async.core`
+
 ## Checklist
 
 - [x] Create the campaign directory and this README.
