@@ -20,6 +20,7 @@ class ExampleDatePathProvider(PathProvider):
         directory_uri: str,
         create_dir_depth: int = -3,
     ) -> None:
+        """constructor"""
         self.filename_provider = filename_provider
         self.directory_path = directory_path
         self.directory_uri = directory_uri.rstrip("/")
