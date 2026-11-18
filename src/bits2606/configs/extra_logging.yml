@@ -30,7 +30,8 @@
 #   log_mode: rotate
 #   options: -o -t
 
-# modules:
+modules:
+  httpx2: warning
 #   apstools: warning
 #   bluesky-queueserver: warning
 #   bluesky: warning
