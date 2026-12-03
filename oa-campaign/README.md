@@ -100,6 +100,9 @@ The campaign should use these upstream components where appropriate:
 - [ ] Add focused tests or executable smoke checks for each completed example.
 - [ ] Record IOC requirements, environment assumptions, and known limitations.
 - [ ] Review the campaign for accidental imports from the hyphenated directory.
+- [ ] Locate the demo notebook and existing ophyd implementation for unbounded
+      `NumCapture`, then add a test case for area-detector frame collection used
+      by fly scans.
 
 ## Working Conventions
 
