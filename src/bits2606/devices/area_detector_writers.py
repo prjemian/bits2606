@@ -12,12 +12,16 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import PurePath
 from pathlib import PureWindowsPath
+from typing import Annotated as A
 from urllib.parse import quote
 from urllib.parse import urlsplit
 from urllib.parse import urlunsplit
 
+from event_model import ComposeStreamResource
+from event_model import DataKey
 from ophyd_async.core import EnableDisable
 from ophyd_async.core import PathProvider
+from ophyd_async.core import SignalRW
 from ophyd_async.core import StreamableDataProvider
 from ophyd_async.core import StreamResourceDataProvider
 from ophyd_async.core import StreamResourceInfo
@@ -28,9 +32,11 @@ from ophyd_async.epics.adcore._data_logic import ADMultipartDataLogic
 from ophyd_async.epics.adcore._data_logic import NDArrayDescription
 from ophyd_async.epics.adcore._data_logic import get_ndarray_resource_info
 from ophyd_async.epics.adcore._data_logic import get_ndattribute_dtype_source
+from ophyd_async.epics.adcore._io import ADCompression
 from ophyd_async.epics.adcore._io import NDFileHDF5IO
 from ophyd_async.epics.adcore._io import NDPluginBaseIO
 from ophyd_async.epics.adcore._io import NDPluginFileIO
+from ophyd_async.epics.core import PvSuffix
 
 
 def substitute_area_detector_date_tokens(path: str, now: datetime | None = None) -> str:
@@ -77,7 +83,11 @@ def reroot_path_uri(ioc_path: str, ioc_root: str, client_uri: str) -> str:
 
 
 async def prepare_file_paths(
-    path_info, file_template: str, writer: NDPluginFileIO
+    path_info,
+    file_template: str,
+    writer: NDPluginFileIO,
+    file_write_mode: ADFileWriteMode = ADFileWriteMode.STREAM,
+    capture: bool = True,
 ) -> None:
     """Configure writer paths without changing the user-controlled number."""
     await writer.create_directory.set(path_info.create_dir_depth)
@@ -90,12 +100,146 @@ async def prepare_file_paths(
         writer.file_name.set(path_info.filename),
         writer.file_template.set(file_template),
         writer.auto_increment.set(True),
-        writer.file_write_mode.set(ADFileWriteMode.STREAM),
+        writer.file_write_mode.set(file_write_mode),
     )
     if not await writer.file_path_exists.get_value():
         msg = f"Path {directory_path} doesn't exist or not writable!"
         raise FileNotFoundError(msg)
-    await writer.num_capture.set(0)
+    if capture:
+        await writer.num_capture.set(0)
+
+
+class SingleFileHDF5IO(NDFileHDF5IO):
+    """HDF5 IO with signals needed for reliable Single-mode writes."""
+
+    auto_save: A[SignalRW[bool], PvSuffix.rbv("AutoSave")]
+    write_file: A[SignalRW[bool], PvSuffix.rbv("WriteFile")]
+    blocking_callbacks: A[SignalRW[bool], PvSuffix.rbv("BlockingCallbacks")]
+
+
+@dataclass
+class SingleFileHDFDataProvider(StreamableDataProvider):
+    """Emit one HDF5 stream resource and datum for each captured frame."""
+
+    def __init__(
+        self, uri_factory, resources, writer, first_file_number, initial_file_name
+    ):
+        """Initialize the per-frame resource provider."""
+        self.uri_factory = uri_factory
+        self.resources = resources
+        self.writer = writer
+        self.first_file_number = first_file_number
+        self._collections_written_value = 0
+        self._last_file = initial_file_name
+        self.collections_written_signal = writer.parent.driver.array_counter
+        self.last_emitted = 0
+
+    async def make_datakeys(self, collections_per_event: int):
+        """Describe one external HDF5 frame per event."""
+        return {
+            resource.data_key: DataKey(
+                source=self.uri_factory(self.first_file_number),
+                shape=[collections_per_event, *resource.shape],
+                dtype="array",
+                dtype_numpy=resource.dtype_numpy,
+                external="STREAM:",
+            )
+            for resource in self.resources
+        }
+
+    async def make_stream_docs(self, collections_written, collections_per_event):
+        """Emit one resource and datum for each newly written frame."""
+        if collections_per_event != 1:
+            raise ValueError("Single-file HDF5 mode requires one frame per event")
+        for file_number in range(
+            self.first_file_number + self.last_emitted,
+            self.first_file_number + collections_written,
+        ):
+            uri = self.uri_factory(file_number)
+            for resource in self.resources:
+                bundle = ComposeStreamResource()(
+                    mimetype="application/x-hdf5",
+                    uri=uri,
+                    data_key=resource.data_key,
+                    parameters={
+                        "chunk_shape": resource.chunk_shape,
+                        **resource.parameters,
+                    },
+                )
+                yield "stream_resource", bundle.stream_resource_doc
+                yield "stream_datum", bundle.compose_stream_datum(
+                    {"start": 0, "stop": 1}
+                )
+        self.last_emitted = collections_written
+
+
+@dataclass
+class SingleFileHDFDataLogic(ADHDFDataLogic):
+    """HDF5 data logic for Area Detector single-file-per-frame mode."""
+
+    file_template: str = "%s%s.h5"
+
+    async def prepare_unbounded(self, datakey_name: str):
+        """Prepare Single mode and return one resource provider per frame."""
+        update = getattr(self.path_provider, "update", None)
+        if update is not None:
+            await update()
+        path_info = self.path_provider(datakey_name)
+        file_template = await self.writer.file_template.get_value(cached=False)
+        file_template = file_template or self.file_template
+        await asyncio.gather(
+            self.writer.chunk_size_auto.set(True),
+            self.writer.num_extra_dims.set(0),
+            self.writer.lazy_open.set(True),
+            self.writer.swmr_mode.set(True),
+            self.writer.xml_file_name.set(""),
+            self.writer.compression.set(ADCompression.LZ4),
+            self.writer.enable_callbacks.set(EnableDisable.ENABLE),
+            self.writer.auto_save.set(True),
+            self.writer.blocking_callbacks.set(True),
+            prepare_file_paths(
+                path_info=path_info,
+                file_template=file_template,
+                writer=self.writer,
+                file_write_mode=ADFileWriteMode.SINGLE,
+                capture=False,
+            ),
+        )
+        main_dataset = await get_ndarray_resource_info(
+            array_description=self.array_description,
+            data_key=datakey_name,
+            parameters={"dataset": "/entry/data/data"},
+            frames_per_chunk=1,
+        )
+        file_number = await self.writer.file_number.get_value(cached=False)
+        file_path = substitute_area_detector_date_tokens(str(path_info.directory_path))
+        configured_directory = substitute_area_detector_date_tokens(
+            str(
+                getattr(self.path_provider, "configured_directory_path", None)
+                or path_info.directory_path
+            )
+        )
+        file_path_uri = reroot_path_uri(
+            file_path, configured_directory, path_info.directory_uri
+        )
+        def uri_factory(number):
+            try:
+                return file_template % (file_path_uri, path_info.filename, number)
+            except TypeError:
+                return file_template % (file_path_uri, path_info.filename)
+
+        initial_file_name = await self.writer.full_file_name.get_value(cached=False)
+        return SingleFileHDFDataProvider(
+            uri_factory=uri_factory,
+            resources=[main_dataset],
+            writer=self.writer,
+            first_file_number=file_number,
+            initial_file_name=initial_file_name,
+        )
+
+    async def stop(self):
+        """Leave the single-file writer ready for the next acquisition."""
+        return None
 
 
 @dataclass
@@ -127,6 +271,7 @@ class ConfigurableHDFDataLogic(ADHDFDataLogic):
             self.writer.lazy_open.set(True),
             self.writer.swmr_mode.set(True),
             self.writer.xml_file_name.set(""),
+            self.writer.compression.set(ADCompression.LZ4),
             self.writer.enable_callbacks.set(EnableDisable.ENABLE),
             prepare_file_paths(
                 path_info=path_info,
@@ -243,6 +388,7 @@ class ConfigurableWriterFactory:
     datakey_suffix: str
     array_description: object = None
     file_template: str | None = None
+    single_file: bool = False
     data_logic_factory: Callable | None = None
 
     def __call__(self, prefix: str, driver, plugins: Sequence[NDPluginBaseIO]):
@@ -269,6 +415,16 @@ class ConfigurableWriterFactory:
         if self.data_logic_factory is not None:
             logic = self.data_logic_factory(
                 writer, array_description, driver, plugins, self.file_template
+            )
+        elif self.writer_cls is SingleFileHDF5IO and self.single_file:
+            logic = SingleFileHDFDataLogic(
+                array_description=array_description,
+                path_provider=self.path_provider,
+                writer=writer,
+                driver=driver,
+                plugins=list(plugins),
+                datakey_suffix=self.datakey_suffix,
+                file_template=self.file_template or "%s%s.h5",
             )
         elif self.writer_cls is NDFileHDF5IO:
             logic = ConfigurableHDFDataLogic(
@@ -304,6 +460,7 @@ def hdf(
     datakey_suffix: str = "",
     array_description: NDArrayDescription | Callable | None = None,
     file_template: str = "%s%s.h5",
+    single_file: bool = False,
 ) -> ConfigurableWriterFactory:
     """Create a configurable HDF5 writer factory.
 
@@ -327,12 +484,13 @@ def hdf(
     ``hdf(path_provider, file_template=\"%s%s_%3.3d.h5\")``
     """
     return ConfigurableWriterFactory(
-        writer_cls=NDFileHDF5IO,
+        writer_cls=SingleFileHDF5IO if single_file else NDFileHDF5IO,
         writer_suffix=writer_suffix,
         writer_name=writer_name,
         datakey_suffix=datakey_suffix,
         array_description=array_description,
         file_template=file_template,
+        single_file=single_file,
         path_provider=path_provider,
     )
 

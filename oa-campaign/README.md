@@ -92,9 +92,11 @@ The campaign should use these upstream components where appropriate:
       filename, and HDF5 file template configuration.
 - [x] Verify caller-controlled filenames and file-template behavior through the
       notebook's live-style acquisition checks and focused path/template tests.
-- [ ] Implement `de_2_adsim_hdf5_single_mode`.
-- [ ] Verify single-image acquisition and determine the required single-file
-      writer support.
+- [x] Demonstrate `de_2_adsim_hdf5_single_mode`: operate the camera and HDF5
+      plugin in single-image, single-file-per-frame mode. Add local support only
+      where the upstream interfaces cannot provide that acquisition behavior.
+- [ ] Verify the single-mode acquisition behavior and one-file-per-frame HDF5
+      readback against the ADSim IOC.
 - [ ] Implement `de_ad_pe`, or document the missing Perkin-Elmer support and
       a reproducible substitute if the driver is unavailable.
 - [ ] Implement `de_ad_pilatus` with the upstream Pilatus driver/controller.

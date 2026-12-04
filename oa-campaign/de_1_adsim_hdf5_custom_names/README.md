@@ -50,6 +50,7 @@ filename and template produce the expected client-visible HDF5 resource and that
 the resulting file exists. Direct HDF5 dataset-content checks can be added when
 the live IOC environment is available.
 
-The custom template is supplied to the writer's `FileTemplate` configuration.
-This reproduces the caller-visible naming behavior, but does not claim to
-reproduce every legacy EPICS template edge case.
+The custom template is supplied to the writer's `FileTemplate` configuration,
+and the notebook explicitly selects LZ4 HDF5 compression. This reproduces the
+caller-visible naming behavior, but does not claim to reproduce every legacy
+EPICS template edge case.

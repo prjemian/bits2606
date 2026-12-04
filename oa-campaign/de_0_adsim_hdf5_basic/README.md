@@ -45,7 +45,7 @@ write root and Python client read root. Databroker is not used.
 
 ## Notes
 
-The upstream HDF5 writer uses Area Detector stream mode. This matches the
-basic example, where several frames are stored in one HDF5 resource. Custom
-Area Detector file-template behavior is intentionally deferred to the next
-campaign example.
+The HDF5 writer uses Area Detector stream mode with LZ4 compression. This
+matches the basic example, where several compressed frames are stored in one
+HDF5 resource. Custom Area Detector file-template behavior is intentionally
+deferred to the next campaign example.

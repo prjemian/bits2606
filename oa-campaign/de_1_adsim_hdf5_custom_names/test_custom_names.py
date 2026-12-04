@@ -85,6 +85,7 @@ def test_prepare_unbounded_configures_custom_writer(monkeypatch):
         lazy_open=FakeSignal(),
         swmr_mode=FakeSignal(),
         xml_file_name=FakeSignal(),
+        compression=FakeSignal(),
         enable_callbacks=FakeSignal(),
         create_directory=FakeSignal(),
         file_path=FakeSignal(),
@@ -135,6 +136,7 @@ def test_prepare_unbounded_configures_custom_writer(monkeypatch):
     provider = asyncio.run(logic.prepare_unbounded("adsimdet-hdf"))
 
     assert writer.file_template.set_values == [template]
+    assert writer.compression.set_values == [area_detector_writers.ADCompression.LZ4]
     assert writer.file_path.set_values == ["/tmp/example/2026/10/26/"]
     assert writer.file_name.set_values == ["adsimoa"]
     assert writer.file_write_mode.set_values == [ADFileWriteMode.STREAM]
