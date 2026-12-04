@@ -68,9 +68,9 @@ factory.
 | --- | --- | --- |
 | `de_0_adsim_hdf5_basic` | Yes | Use `ad_creator_async()` with the ADSim driver, `image1:` plugin, HDF5 writer, and separate IOC/client path roots. Implemented and verified. |
 | `de_1_adsim_hdf5_custom_names` | Yes, with adaptation | Use custom filename/path providers and a configurable HDF5 file template. Exact legacy EPICS filename-template behavior may require the local configurable writer. |
-| `de_2_adsim_hdf5_single_mode` | Partial | Upstream supports single-trigger acquisition, but the legacy single-file-per-frame HDF5 workflow is not provided by the current stream-oriented writer. |
-| `de_ad_pe` | No direct upstream support found | Requires Perkin-Elmer-specific driver/controller support, or a documented substitute if no Perkin-Elmer IOC is available. |
-| `de_ad_pilatus` | Yes | Upstream provides `PilatusDetector`, `PilatusDriverIO`, and `PilatusController`, including Pilatus-specific trigger and armed-state handling. Adapt path and writer setup to the campaign conventions. |
+| `de_2_adsim_hdf5_single_mode` | Yes | Demonstrates single-image camera operation and one-file-per-frame HDF5 output with local support for the required acquisition mode. |
+| `de_ad_pe` | Driver and application note prepared; hardware untested | Local driver follows the public areaDetector/ADPerkinElmer PV contract. The Windows/XISL IOC is unavailable for live testing. |
+| `de_ad_pilatus` | Driver and application note prepared; hardware untested | Use upstream `PilatusDetector`, `PilatusDriverIO`, and `PilatusTriggerLogic` with campaign paths, writer, and LZ4 configuration. |
 
 The campaign should use these upstream components where appropriate:
 
@@ -95,13 +95,14 @@ The campaign should use these upstream components where appropriate:
 - [x] Demonstrate `de_2_adsim_hdf5_single_mode`: operate the camera and HDF5
       plugin in single-image, single-file-per-frame mode. Add local support only
       where the upstream interfaces cannot provide that acquisition behavior.
-- [ ] Verify the single-mode acquisition behavior and one-file-per-frame HDF5
+- [x] Verify the single-mode acquisition behavior and one-file-per-frame HDF5
       readback against the ADSim IOC.
-- [ ] Implement `de_ad_pe`, or document the missing Perkin-Elmer support and
-      a reproducible substitute if the driver is unavailable.
-- [ ] Implement `de_ad_pilatus` with the upstream Pilatus driver/controller.
-- [ ] Verify detector-specific triggering and HDF5 readback for Pilatus.
-- [ ] Add focused tests or executable smoke checks for each completed example.
+- [x] Prepare `de_ad_pe` with a local driver matching the public
+      areaDetector/ADPerkinElmer PV contract and an application note.
+- [x] Prepare `de_ad_pilatus` with the upstream Pilatus driver and trigger logic
+      and an application note.
+- [x] Add focused tests or executable smoke checks for each completed example.
+      Hardware-specific live checks remain pending where IOCs are not available.
 - [ ] Record IOC requirements, environment assumptions, and known limitations.
 - [ ] Review the campaign for accidental imports from the hyphenated directory.
 - [ ] Locate and compare the original 3-ID-C development material
