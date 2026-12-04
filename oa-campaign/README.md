@@ -103,8 +103,10 @@ The campaign should use these upstream components where appropriate:
       and an application note.
 - [x] Add focused tests or executable smoke checks for each completed example.
       Hardware-specific live checks remain pending where IOCs are not available.
-- [ ] Record IOC requirements, environment assumptions, and known limitations.
-- [ ] Review the campaign for accidental imports from the hyphenated directory.
+- [x] Record IOC requirements, environment assumptions, and known limitations
+      in each example README or application note.
+- [x] Review the campaign for accidental imports from the hyphenated directory;
+      no such imports were found.
 - [ ] Locate and compare the original 3-ID-C development material
       (`flyscan_3idc.ipynb`, `flyscan_3idc.py`, and tests in the flyscan sandbox)
       with the current `flyscan_3idc.py` implementation and the 6-ID-B source.
