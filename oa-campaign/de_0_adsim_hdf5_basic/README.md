@@ -38,10 +38,10 @@ before acquisition.
 
 Open `de_0_adsim_hdf5_basic.ipynb` for the full demonstration: configuration,
 connection, acquisition, and HDF5 resource inspection through a notebook-
-lifetime temporary Tiled server. The notebook inspects the external HDF5
-resource URI directly because this temporary server does not proxy the
-IOC-written file. It explicitly preserves the separate IOC write root and
-Python client read root. Databroker is not used.
+lifetime temporary Tiled server. The temporary server is configured with
+`CLIENT_FILE_ROOT` as readable storage so it can resolve the external HDF5
+resource written by the IOC. The notebook explicitly preserves the separate IOC
+write root and Python client read root. Databroker is not used.
 
 ## Notes
 

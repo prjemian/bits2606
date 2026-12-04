@@ -88,8 +88,10 @@ The campaign should use these upstream components where appropriate:
 - [x] Create the campaign directory and this README.
 - [x] Implement `de_0_adsim_hdf5_basic` with upstream ADSim and HDF5 support.
 - [x] Verify basic acquisition, HDF5 resources, and image readback.
-- [ ] Implement `de_1_adsim_hdf5_custom_names`.
-- [ ] Verify caller-controlled filenames and file-template behavior.
+- [x] Implement `de_1_adsim_hdf5_custom_names` with caller-controlled path,
+      filename, and HDF5 file template configuration.
+- [x] Verify caller-controlled filenames and file-template behavior through the
+      notebook's live-style acquisition checks and focused path/template tests.
 - [ ] Implement `de_2_adsim_hdf5_single_mode`.
 - [ ] Verify single-image acquisition and determine the required single-file
       writer support.
@@ -100,9 +102,15 @@ The campaign should use these upstream components where appropriate:
 - [ ] Add focused tests or executable smoke checks for each completed example.
 - [ ] Record IOC requirements, environment assumptions, and known limitations.
 - [ ] Review the campaign for accidental imports from the hyphenated directory.
-- [ ] Locate the demo notebook and existing ophyd implementation for unbounded
-      `NumCapture`, then add a test case for area-detector frame collection used
-      by fly scans.
+- [ ] Locate and compare the original 3-ID-C development material
+      (`flyscan_3idc.ipynb`, `flyscan_3idc.py`, and tests in the flyscan sandbox)
+      with the current `flyscan_3idc.py` implementation and the 6-ID-B source.
+      Treat the sandbox material as potentially stale. The HDF5 file-store
+      pattern uses unbounded capture (`num_capture=0`), with continuous
+      acquisition, capture arming, explicit stop, drain, and file flush around
+      the fly trajectory. Add the corresponding ophyd-async test case for
+      area-detector frame collection used by fly scans; distinguish this from
+      the 3-ID-C ADSim diagnostic's bounded `num_capture` safety limit.
 
 ## Working Conventions
 
