@@ -109,7 +109,13 @@ async def prepare_file_paths(
         await writer.num_capture.set(0)
 
 
-class SingleFileHDF5IO(NDFileHDF5IO):
+class BlockingHDF5IO(NDFileHDF5IO):
+    """HDF5 writer interface including callback blocking control."""
+
+    blocking_callbacks: A[SignalRW[bool], PvSuffix.rbv("BlockingCallbacks")]
+
+
+class SingleFileHDF5IO(BlockingHDF5IO):
     """HDF5 IO with signals needed for reliable Single-mode writes."""
 
     auto_save: A[SignalRW[bool], PvSuffix.rbv("AutoSave")]
@@ -265,7 +271,7 @@ class ConfigurableHDFDataLogic(ADHDFDataLogic):
         if not file_template:
             raise ValueError("AreaDetector FileTemplate PV is empty")
 
-        await asyncio.gather(
+        setup_coroutines = [
             self.writer.chunk_size_auto.set(True),
             self.writer.num_extra_dims.set(0),
             self.writer.lazy_open.set(True),
@@ -278,7 +284,10 @@ class ConfigurableHDFDataLogic(ADHDFDataLogic):
                 file_template=file_template,
                 writer=self.writer,
             ),
-        )
+        ]
+        if hasattr(self.writer, "blocking_callbacks"):
+            setup_coroutines.append(self.writer.blocking_callbacks.set(False))
+        await asyncio.gather(*setup_coroutines)
         await set_and_wait_for_value(
             self.writer.capture, True, wait_for_set_completion=False
         )
@@ -484,7 +493,7 @@ def hdf(
     ``hdf(path_provider, file_template=\"%s%s_%3.3d.h5\")``
     """
     return ConfigurableWriterFactory(
-        writer_cls=SingleFileHDF5IO if single_file else NDFileHDF5IO,
+        writer_cls=SingleFileHDF5IO if single_file else BlockingHDF5IO,
         writer_suffix=writer_suffix,
         writer_name=writer_name,
         datakey_suffix=datakey_suffix,

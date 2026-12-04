@@ -25,7 +25,13 @@ except ImportError:
     NDProcessIO = None
 
 
-class NDAttributeIO(adcore.NDPluginBaseIO):
+class NDPluginBaseIO(adcore.NDPluginBaseIO):
+    """AreaDetector plugin interface with callback execution control."""
+
+    blocking_callbacks: A[SignalRW[bool], PvSuffix.rbv("BlockingCallbacks")]
+
+
+class NDAttributeIO(NDPluginBaseIO):
     """AreaDetector attribute plugin interface."""
 
     reset: A[SignalRW[bool], PvSuffix("Reset")]
@@ -117,10 +123,10 @@ RECOGNIZED_PLUGINS: dict[str, PluginSpec] = {
     "codec2": {"suffix": "Codec2:", "type": NDCodecIO},
     "fft1": {"suffix": "FFT1:", "type": NDFFTIO},
     "gather1": {"suffix": "Gather1:", "type": NDGatherIO},
-    "image": {"suffix": "image1:", "type": adcore.NDPluginBaseIO},
+    "image": {"suffix": "image1:", "type": NDPluginBaseIO},
     "over1": {"suffix": "Over1:", "type": NDOverlayIO},
     "proc1": {"suffix": "Proc1:", "type": NDProcessIO},
-    "pva": {"suffix": "Pva1:", "type": adcore.NDPluginBaseIO},
+    "pva": {"suffix": "Pva1:", "type": NDPluginBaseIO},
     "roi1": {"suffix": "ROI1:", "type": adcore.NDROIIO},
     "roi2": {"suffix": "ROI2:", "type": adcore.NDROIIO},
     "roi3": {"suffix": "ROI3:", "type": adcore.NDROIIO},
