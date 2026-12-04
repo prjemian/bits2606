@@ -12,6 +12,32 @@ The demonstration must explain that the raw detector file is a superset of the
 useful scan data. The final result selects only frames whose exposure positions
 fall inside the requested motor interval.
 
+## Checklist
+
+1. [x] Configure continuous ADSim acquisition with HDF5 stream mode, LZ4 compression,
+       `num_capture=0`, `WaitForPlugins=Yes`, and non-blocking plugin callbacks.
+2. [x] Move synchronous `ophyd.EpicsMotor("gp:m1")` to the taxi position and monitor
+       its readback in a separate timestamped stream.
+3. [x] Start detector acquisition before motor motion and complete the taxi, scan, and
+       overshoot trajectory.
+4. [x] Stop acquisition, drain queued detector data, flush the HDF5 file, and preserve
+       the raw detector frame superset.
+5. [x] Read detector frame timestamps from the raw HDF5 file rather than Python-side
+       detector monitor timestamps.
+6. [ ] Correlate HDF5 detector timestamps with motor readback timestamps, including a
+       validated timestamp-scale calibration offset.
+7. [x] Calculate start-of-acquisition, mid-exposure, and end-of-exposure motor
+       positions; use `start_acquisition` as the default selection phase.
+8. [x] Select in-range frames, retain raw frame indices and all phase positions, and
+       construct the selected virtual dataset.
+9. [ ] Write the selected master file to the agreed result directory and use the
+       agreed NeXus group name and layout.
+10. [ ] Integrate the selected result and run metadata with the apstools `NXWriter`.
+11. [ ] Publish the raw and selected results through Tiled and report requested,
+       expected, raw, selected, and final-shape values.
+12. [ ] Run offline tests and complete reproducible ADSim plus `gp:m1` live
+       verification before marking the fly-scan checklist complete.
+
 ## Decisions
 
 - Use synchronous `ophyd.EpicsMotor` for the primary `gp:m1` path.
