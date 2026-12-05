@@ -30,13 +30,11 @@ fall inside the requested motor interval.
        positions; use `start_acquisition` as the default selection phase.
 8. [x] Select in-range frames, retain raw frame indices and all phase positions, and
        construct the selected virtual dataset.
-9. [ ] Write the selected master file to the agreed result directory and use the
-       agreed NeXus group name and layout.
-10. [ ] Integrate the selected result and run metadata with the apstools `NXWriter`.
-11. [ ] Publish the raw and selected results through Tiled and report requested,
-       expected, raw, selected, and final-shape values.
-12. [ ] Run offline tests and complete reproducible ADSim plus `gp:m1` live
-       verification before marking the fly-scan checklist complete.
+9. [ ] Refactor from custom master file to use the apstools `NXWriter`.
+10. [ ] Publish the raw and selected results through Tiled and report requested,
+        expected, raw, selected, and final-shape values.
+11. [ ] Run offline tests and complete reproducible ADSim plus `gp:m1` live
+        verification before marking the fly-scan checklist complete.
 
 ## Decisions
 
