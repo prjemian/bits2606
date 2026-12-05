@@ -5,15 +5,15 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
+from typing import Iterable
 
 import h5py
 import numpy as np
+from bits2606.devices.area_detector_factories import ad_creator_async
 from bluesky import plan_stubs as bps
 from bluesky import preprocessors as bpp
 from ophyd import EpicsMotor
-
-from bits2606.devices.area_detector_factories import ad_creator_async
 
 logger = logging.getLogger(__name__)
 
@@ -97,7 +97,11 @@ def calibrate_timestamp_offset(
         raise ValueError(
             f"timestamp calibration residual {rms:g} exceeds {max_residual:g}"
         )
-    return {"offset": offset, "rms_residual": rms, "max_residual": float(np.max(np.abs(residuals)))}
+    return {
+        "offset": offset,
+        "rms_residual": rms,
+        "max_residual": float(np.max(np.abs(residuals))),
+    }
 
 
 def read_detector_frame_timestamps(
@@ -120,7 +124,9 @@ def read_detector_frame_timestamps(
             (
                 path
                 for path in candidates
-                if path and path in hdf and hdf[path].ndim == 1
+                if path
+                and path in hdf
+                and hdf[path].ndim == 1
                 and hdf[path].shape[0] == frame_count
             ),
             None,
@@ -139,7 +145,8 @@ def read_detector_frame_timestamps(
 
             hdf.visititems(
                 lambda path, item: collect(path, item)
-                if isinstance(item, h5py.Dataset) else None
+                if isinstance(item, h5py.Dataset)
+                else None
             )
             if len(discovered) != 1:
                 raise KeyError(
@@ -173,8 +180,7 @@ def estimate_clock_offset(
     if detector_span <= 0 or motor_span <= 0:
         raise ValueError("timestamp ranges must have positive span")
     return float(
-        (motor_t.min() + motor_t.max()) / 2
-        - (detector_t.min() + detector_t.max()) / 2
+        (motor_t.min() + motor_t.max()) / 2 - (detector_t.min() + detector_t.max()) / 2
     )
 
 
@@ -243,7 +249,7 @@ def correlate_frames(
         "end_exposure": end_t,
         "mid_exposure": mid_t,
     }
-    selected_t = phase_times[position_phase]
+    _selected_t = phase_times[position_phase]
     in_time = (start_t >= sorted_t[0]) & (end_t <= sorted_t[-1])
     if not np.any(in_time) and detector_t.size:
         raise ValueError(
@@ -252,9 +258,7 @@ def correlate_frames(
             f"[{detector_t.min():g}, {detector_t.max():g}], motor_range="
             f"[{sorted_t[0]:g}, {sorted_t[-1]:g}]"
         )
-    positions = {
-        name: np.full(detector_t.shape, np.nan) for name in phase_times
-    }
+    positions = {name: np.full(detector_t.shape, np.nan) for name in phase_times}
     for name, phase_t in phase_times.items():
         positions[name][in_time] = np.interp(phase_t[in_time], sorted_t, sorted_p)
     selected_positions_raw = positions[position_phase]
@@ -268,7 +272,9 @@ def correlate_frames(
         "start_acquisition_timestamp": start_t[selected].astype(float),
         "end_exposure_timestamp": end_t[selected].astype(float),
         "mid_exposure_timestamp": mid_t[selected].astype(float),
-        "position_start_acquisition": positions["start_acquisition"][selected].astype(float),
+        "position_start_acquisition": positions["start_acquisition"][selected].astype(
+            float
+        ),
         "position_end_exposure": positions["end_exposure"][selected].astype(float),
         "position_mid_exposure": positions["mid_exposure"][selected].astype(float),
         "motor_position": selected_positions.astype(float),
@@ -328,7 +334,9 @@ def create_master_file(
         result.create_dataset("position_start_acquisition", data=start_positions)
         result.create_dataset("position_end_exposure", data=end_positions)
         result.create_dataset("position_mid_exposure", data=mid_positions)
-        result.attrs["position_phase"] = str(selected.get("position_phase", "start_acquisition"))
+        result.attrs["position_phase"] = str(
+            selected.get("position_phase", "start_acquisition")
+        )
         result.attrs["detector_timestamp_source"] = str(
             selected.get("timestamp_dataset", "raw_detector_file")
         )

@@ -43,15 +43,11 @@ class PerkinElmerSyncMode(StrictEnum):
 class PerkinElmerDriverIO(ADBaseIO):
     """Standard and Perkin-Elmer-specific driver PVs."""
 
-    trigger_mode: A[
-        SignalRW[PerkinElmerTriggerMode], PvSuffix.rbv("TriggerMode")
-    ]
+    trigger_mode: A[SignalRW[PerkinElmerTriggerMode], PvSuffix.rbv("TriggerMode")]
     sync_mode: A[SignalRW[PerkinElmerSyncMode], PvSuffix.rbv("PESyncMode")]
     trigger_: A[SignalRW[bool], PvSuffix("PETrigger")]
     skip_frames: A[SignalRW[bool], PvSuffix.rbv("PESkipFrames")]
-    num_frames_to_skip: A[
-        SignalRW[int], PvSuffix.rbv("PENumFramesToSkip")
-    ]
+    num_frames_to_skip: A[SignalRW[int], PvSuffix.rbv("PENumFramesToSkip")]
     initialize: A[SignalRW[bool], PvSuffix("PEInitialize")]
     frame_buffer_index: A[SignalR[int], PvSuffix("PEFrameBuffIndex")]
     image_number: A[SignalR[int], PvSuffix("PEImageNumber")]

@@ -2,14 +2,13 @@
 
 from pathlib import PurePath
 
+from bits2606.devices.area_detector_writers import hdf
 from ophyd_async.core import StaticFilenameProvider
 from ophyd_async.core import StaticPathProvider
 from ophyd_async.epics.adpilatus import PilatusDetector
 from ophyd_async.epics.adpilatus import PilatusDriverIO
 from ophyd_async.epics.adpilatus import PilatusReadoutTime
 from ophyd_async.epics.adpilatus import PilatusTriggerLogic
-
-from bits2606.devices.area_detector_writers import hdf
 
 
 def test_pilatus_detector_uses_upstream_driver_and_trigger_logic():

@@ -173,8 +173,9 @@ class SingleFileHDFDataProvider(StreamableDataProvider):
                     },
                 )
                 yield "stream_resource", bundle.stream_resource_doc
-                yield "stream_datum", bundle.compose_stream_datum(
-                    {"start": 0, "stop": 1}
+                yield (
+                    "stream_datum",
+                    bundle.compose_stream_datum({"start": 0, "stop": 1}),
                 )
         self.last_emitted = collections_written
 
@@ -228,6 +229,7 @@ class SingleFileHDFDataLogic(ADHDFDataLogic):
         file_path_uri = reroot_path_uri(
             file_path, configured_directory, path_info.directory_uri
         )
+
         def uri_factory(number):
             try:
                 return file_template % (file_path_uri, path_info.filename, number)

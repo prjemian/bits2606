@@ -4,13 +4,12 @@ import asyncio
 from pathlib import PurePath
 from types import SimpleNamespace
 
-from ophyd_async.core import StreamResourceInfo
-from ophyd_async.epics.adcore._data_logic import ADFileWriteMode
-
 from bits2606.devices.area_detector_writers import SingleFileHDFDataLogic
 from bits2606.devices.area_detector_writers import SingleFileHDFDataProvider
 from bits2606.devices.area_detector_writers import hdf
 from bits2606.devices.area_detector_writers import prepare_file_paths
+from ophyd_async.core import StreamResourceInfo
+from ophyd_async.epics.adcore._data_logic import ADFileWriteMode
 
 
 class FakeSignal:

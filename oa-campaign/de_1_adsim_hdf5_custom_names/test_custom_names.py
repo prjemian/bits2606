@@ -5,13 +5,12 @@ from pathlib import PurePath
 from types import SimpleNamespace
 
 import pytest
-from ophyd_async.core import PathInfo
-from ophyd_async.core import StreamResourceInfo
-from ophyd_async.epics.adcore._data_logic import ADFileWriteMode
-
 from bits2606.devices import area_detector_writers
 from bits2606.devices.area_detector_writers import ConfigurableHDFDataLogic
 from bits2606.devices.area_detector_writers import reroot_path_uri
+from ophyd_async.core import PathInfo
+from ophyd_async.core import StreamResourceInfo
+from ophyd_async.epics.adcore._data_logic import ADFileWriteMode
 
 # NOTE: This path is host-dependent.
 AD_FILE_ROOT = "file://localhost/local/ioc/iocad/"
@@ -30,10 +29,7 @@ def test_custom_template_formats_mapped_resource_uri():
     )
     resource_uri = template % (file_uri, "adsimoa", 8)
 
-    assert resource_uri == (
-        f"{AD_FILE_ROOT}tmp/example/2026/10/26/"
-        "adsimoa_008.h5"
-    )
+    assert resource_uri == (f"{AD_FILE_ROOT}tmp/example/2026/10/26/" "adsimoa_008.h5")
 
 
 def test_ioc_path_outside_configured_root_is_rejected():
@@ -142,7 +138,5 @@ def test_prepare_unbounded_configures_custom_writer(monkeypatch):
     assert writer.file_write_mode.set_values == [ADFileWriteMode.STREAM]
     assert writer.num_capture.set_values == [0]
     assert writer.capture.set_values == [True]
-    assert provider.uri == (
-        f"{AD_FILE_ROOT}tmp/example/2026/10/26/adsimoa_008.h5"
-    )
+    assert provider.uri == (f"{AD_FILE_ROOT}tmp/example/2026/10/26/adsimoa_008.h5")
     assert provider.resources[0].data_key == "adsimdet-hdf"
