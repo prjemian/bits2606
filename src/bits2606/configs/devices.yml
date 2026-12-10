@@ -50,7 +50,7 @@ apstools.devices_async.area_detector_factory.ad_creator_async:
                 kwargs:
                   filename: adsimoa
               directory_path: "/tmp/"
-              directory_uri: "file://localhost/tmp/docker_ioc/iocad/tmp/"
+              directory_uri: "file://localhost/local/ioc/iocad/tmp/"
               create_dir_depth: -5
         kwargs:
           file_template: "%s%s_%3.3d.h5"
