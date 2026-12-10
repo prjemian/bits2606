@@ -35,40 +35,29 @@ apstools.devices.SimulatedApsPssShutterWithStatus:
 - name: shutter
   labels: [ "shutters", baseline ]
 
-apstools.synApps.TransformRecord:
-  - name: ad_transform
-    prefix: "gp:userTran19"
-
-bits2606.devices.area_detector_factories.ad_creator_async:
+apstools.devices_async.area_detector_factory.ad_creator_async:
   - name: adsimoa
     prefix: "ad:"
     labels: ["area_detector", "detectors"]
-    plugin_list: ["image", "pva", "roi1", "stats1"]
+    plugin_list: ["image", "pva", "proc1", "roi1", "stats1"]
     writer_specs:
       hdf:
         args:
-          - type: bits2606.devices.area_detector_providers.ADPathProvider
+          - type: apstools.devices_async.area_detector_providers.ADPathProvider
             kwargs:
               filename_provider:
-                type: bits2606.devices.area_detector_providers.ADFilenameProvider
+                type: apstools.devices_async.area_detector_providers.ADFilenameProvider
                 kwargs:
                   filename: adsimoa
               directory_path: "/tmp/"
-              directory_uri: "file://localhost/local/ioc/iocad/tmp/"
+              directory_uri: "file://localhost/tmp/docker_ioc/iocad/tmp/"
               create_dir_depth: -5
         kwargs:
           file_template: "%s%s_%3.3d.h5"
 
-          # Alternative static path provider configuration:
-          # - type: ophyd_async.core:StaticPathProvider
-          #   args:
-          #     - type: ophyd_async.core:StaticFilenameProvider
-          #       args: ["adsim_test"]
-          #   kwargs:
-          #     directory_path: "/tmp/learning/"
-          #     directory_uri: "file://localhost/local/ioc/iocad/tmp/learning/"
-          #     create_dir_depth: -5
-
+apstools.synApps.TransformRecord:
+  - name: ad_transform
+    prefix: "gp:userTran19"
 
 bits2606.devices.factories.motors:
 - { prefix: "gp:m", first: 1, last: 4, labels: [ "motor" ] }
