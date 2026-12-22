@@ -155,7 +155,24 @@ oregistry["scan_id_epics"].put(len(cat))
 
 def on_startup():
     """Custom session initialization."""
+    import importlib.metadata
+    import hklpy2
     from bits2606.plans.gp_device_setup import gp_controls_setup
+
+    # Record more versions
+    importable_names = """tiled bluesky_tiled_plugins hklpy2 hklpy2_solvers
+      ad_hoc_diffractometer gi hkl epicscorelibs aioca ophyd_async"""
+    version_md = RE.md["versions"]
+    for nm in sorted(importable_names.split()):
+        if nm not in version_md:
+            try:
+                version_md[nm] = importlib.metadata.version(nm)
+            except importlib.metadata.PackageNotFoundError:
+                logger.warning(f"Version info of package {nm!r} not available.")
+    solver_names = "diffcalc hkl_soleil"
+    for nm in sorted(solver_names.split()):
+        version_md[nm] = hklpy2.get_solver(nm).version
+    RE.md["versions"] = dict(sorted(version_md.items()))
 
     yield from gp_controls_setup()
 
